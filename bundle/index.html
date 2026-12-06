@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Doc Mate</title>
+<link rel="stylesheet" href="./style.css" />
+<script src="./app.js" type="module"></script>
+</head>
+<body>
+<header><h1 data-i18n="title">Doc Mate</h1><select id="lang" aria-label="Language"><option value="en">EN</option><option value="nb">NO</option></select></header>
+<main>
+<nav id="tabs"><button data-tab="doc" class="active" data-i18n="tabDoc">Document</button><button data-tab="ask" data-i18n="tabAsk">Ask</button></nav>
+<section id="doc">
+  <label class="drop"><input id="file" type="file" accept=".txt,.md,.csv,text/plain,image/*" multiple hidden /><span data-i18n="load">Load text files or photos of pages</span></label>
+  <div id="previews" class="muted"></div>
+  <textarea id="text" rows="7" data-i18n-ph="pastePh" placeholder="Or paste the text here"></textarea>
+  <div class="row"><label><span data-i18n="mode">Mode</span><select id="mode"><option value="sign" data-i18n="mSign">What am I signing</option><option value="sum" data-i18n="mSum">Summary</option><option value="study" data-i18n="mStudy">Study notes</option></select></label></div>
+  <button id="go" class="primary" data-i18n="analyze">Analyze</button>
+  <div id="out" hidden></div>
+</section>
+<section id="ask" hidden>
+  <p class="muted" data-i18n="askHelp">Analyze a document first, then ask about it here.</p>
+  <div id="chat"></div>
+  <div class="row"><input id="q" class="wide" data-i18n-ph="qPh" placeholder="Ask about the document" /><button id="send" class="primary" data-i18n="send">Ask</button></div>
+</section>
+
+<p id="status" role="status"></p>
+</main>
+<footer data-i18n="disclaimer"></footer>
+</body>
+</html>

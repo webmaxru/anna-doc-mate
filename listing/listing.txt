@@ -1,0 +1,13 @@
+DOC MATE: Anna listing (draft, nothing submitted)
+
+Name: Doc Mate
+Slug: doc-mate (cannot change after creation)
+Category: productivity
+Tagline (max 160): Drop in a contract or paper, get plain answers and flagged risks.
+Tags: documents, contracts, summary, pdf, legal
+
+Long description:
+Paste text, load a text file or photograph the pages of a contract, letter, paper or manual. Doc Mate gives a short summary, key points, amounts and deadlines, and flags risky clauses in plain language. Use the What am I signing mode before you agree to something, or study notes mode for papers. Then ask follow-up questions and get answers with a quote from the document. Not legal advice. Works in English and Norwegian.
+
+Changelog v0.1.0:
+First release. English and Norwegian.
