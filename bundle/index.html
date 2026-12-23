@@ -4,29 +4,120 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Doc Mate</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%93%84%3C/text%3E%3C/svg%3E" />
 <link rel="stylesheet" href="./style.css" />
 <script src="./app.js" type="module"></script>
 </head>
 <body>
-<header><h1 data-i18n="title">Doc Mate</h1><select id="lang" aria-label="Language"><option value="en">EN</option><option value="nb">NO</option></select></header>
-<main>
-<nav id="tabs"><button data-tab="doc" class="active" data-i18n="tabDoc">Document</button><button data-tab="ask" data-i18n="tabAsk">Ask</button></nav>
-<section id="doc">
-  <label class="drop"><input id="file" type="file" accept=".txt,.md,.csv,text/plain,image/*" multiple hidden /><span data-i18n="load">Load text files or photos of pages</span></label>
-  <div id="previews" class="muted"></div>
-  <textarea id="text" rows="7" data-i18n-ph="pastePh" placeholder="Or paste the text here"></textarea>
-  <div class="row"><label><span data-i18n="mode">Mode</span><select id="mode"><option value="sign" data-i18n="mSign">What am I signing</option><option value="sum" data-i18n="mSum">Summary</option><option value="study" data-i18n="mStudy">Study notes</option></select></label></div>
-  <button id="go" class="primary" data-i18n="analyze">Analyze</button>
-  <div id="out" hidden></div>
-</section>
-<section id="ask" hidden>
-  <p class="muted" data-i18n="askHelp">Analyze a document first, then ask about it here.</p>
-  <div id="chat"></div>
-  <div class="row"><input id="q" class="wide" data-i18n-ph="qPh" placeholder="Ask about the document" /><button id="send" class="primary" data-i18n="send">Ask</button></div>
-</section>
+<main id="app">
+  <header>
+    <h1 data-i18n="app">Doc Mate</h1>
+    <select id="lang" aria-label="Language"><option value="en">EN</option><option value="nb">NO</option></select>
+  </header>
 
-<p id="status" role="status"></p>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="read" class="active" data-i18n="tabRead">Read</button>
+    <button role="tab" data-tab="deadlines" data-i18n="tabDeadlines">Deadlines</button>
+    <button role="tab" data-tab="compare" data-i18n="tabCompare">Compare</button>
+    <button role="tab" data-tab="redact" data-i18n="tabRedact">Redact</button>
+  </nav>
+
+  <section id="view-read" role="tabpanel">
+    <h2 data-i18n="readTitle">What is in the document</h2>
+    <p class="intro" data-i18n="readIntro"></p>
+
+    <div class="doc-box">
+      <textarea id="docText" rows="7" data-i18n-ph="pastePh" placeholder="Paste the text here"></textarea>
+      <input id="fileInput" type="file" accept=".txt,.md,.csv,text/plain" multiple hidden />
+      <div class="row-actions">
+        <label class="button" for="fileInput" data-i18n="load">Load a text file</label>
+        <button id="analyse" class="primary" data-i18n="analyse">Read the document</button>
+        <button id="clearDoc" class="ghost" data-i18n="clear">Clear</button>
+      </div>
+      <input id="photoInput" type="file" accept="image/*" capture="environment" hidden />
+      <div class="row-actions">
+        <label class="button" for="photoInput" data-i18n="photoPick">Photo of a page</label>
+        <button id="photoRun" class="primary" data-i18n="photoRun" disabled>Read the page</button>
+      </div>
+      <p class="cost" id="photoCost"></p>
+    </div>
+
+    <div id="readOut"></div>
+
+    <div class="ai-card">
+      <h3 data-i18n="explainTitle">Explain a clause</h3>
+      <p data-i18n="explainHelp"></p>
+      <textarea id="clause" rows="3" data-i18n-ph="explainPh"></textarea>
+      <div class="row-actions"><button id="explainRun" class="primary" data-i18n="explainRun">Explain it</button></div>
+      <p class="cost" id="explainCost"></p>
+      <pre id="explainOut" class="ai-out" hidden></pre>
+    </div>
+
+    <div class="ai-card">
+      <h3 data-i18n="riskTitle">A second opinion</h3>
+      <p data-i18n="riskHelp"></p>
+      <div class="row-actions"><button id="riskRun" class="primary" data-i18n="riskRun">Read it for me</button></div>
+      <p class="cost" id="riskCost"></p>
+      <pre id="riskOut" class="ai-out" hidden></pre>
+    </div>
+
+    <div class="ai-card">
+      <h3 data-i18n="askTitle">Ask about the document</h3>
+      <p data-i18n="askHelp"></p>
+      <textarea id="question" rows="2" data-i18n-ph="askPh"></textarea>
+      <div class="row-actions"><button id="askRun" class="primary" data-i18n="askRun">Ask</button></div>
+      <p class="cost" id="askCost"></p>
+      <pre id="askOut" class="ai-out" hidden></pre>
+    </div>
+
+    <div id="confirm" class="confirm" hidden></div>
+  </section>
+
+  <section id="view-deadlines" role="tabpanel" hidden>
+    <h2 data-i18n="deadlinesTitle">Your dates</h2>
+    <div id="deadlineList"></div>
+    <div id="icsWrap" hidden>
+      <div class="row-actions"><button id="copyIcs" data-i18n="copyIcs">Copy as calendar file</button></div>
+      <p class="hint" data-i18n="icsNote"></p>
+      <pre id="icsPreview" class="masked"></pre>
+    </div>
+    <textarea id="copyFallback" class="copy-fallback" rows="6" readonly hidden></textarea>
+  </section>
+
+  <section id="view-compare" role="tabpanel" hidden>
+    <h2 data-i18n="compareTitle">Two drafts</h2>
+    <p class="intro" data-i18n="compareIntro"></p>
+    <label class="field"><span data-i18n="versionA">First version</span><textarea id="verA" rows="5"></textarea></label>
+    <label class="field"><span data-i18n="versionB">Second version</span><textarea id="verB" rows="5"></textarea></label>
+    <div class="row-actions"><button id="compareRun" class="primary" data-i18n="compare">Compare</button></div>
+    <div id="compareOut"></div>
+  </section>
+
+  <section id="view-redact" role="tabpanel" hidden>
+    <h2 data-i18n="redactTitle">Hide the personal details</h2>
+    <p class="intro" data-i18n="redactIntro"></p>
+    <div id="redactCats" class="cats">
+      <label><input type="checkbox" value="email" checked /> <span data-i18n="email">Email addresses</span></label>
+      <label><input type="checkbox" value="phone" checked /> <span data-i18n="phone">Phone numbers</span></label>
+      <label><input type="checkbox" value="account" checked /> <span data-i18n="account">Account and card numbers</span></label>
+      <label><input type="checkbox" value="id" checked /> <span data-i18n="id">National ID and organisation numbers</span></label>
+      <label><input type="checkbox" value="url" /> <span data-i18n="url">Web addresses</span></label>
+    </div>
+    <div class="row-actions">
+      <button id="redactRun" class="primary" data-i18n="redactRun">Mask these</button>
+      <button id="redactCopy" data-i18n="redactCopy" hidden>Copy the masked text</button>
+    </div>
+    <div id="redactActions" hidden></div>
+    <div id="redactOut"></div>
+  </section>
+
+  <div id="busy" class="busy" hidden>
+    <span data-i18n="working">Working</span>
+    <button id="stopBtn" class="ghost small" data-i18n="stopWaiting">Stop waiting</button>
+  </div>
+
+  <p id="status" role="status" aria-live="polite"></p>
+  <footer data-i18n="disclaimer"></footer>
 </main>
-<footer data-i18n="disclaimer"></footer>
 </body>
 </html>
