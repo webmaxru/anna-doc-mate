@@ -139,16 +139,23 @@ function sentencesOf(input) {
 }
 
 function sentenceAt(input, index) {
+  // A sentence ends at . ! or ? when the next word starts with a capital.
+  // That keeps "1. januar 2027" and "2.400,00" in one piece.
+  const startsSentence = (at) => {
+    const rest = input.slice(at).match(/^\s*([\s\S])/);
+    const next = rest ? rest[1] : "";
+    return !next || /[A-ZÆØÅÀ-Þ"'«(]/.test(next);
+  };
   let start = index;
   while (start > 0 && index - start < 400) {
     const prev = input[start - 1];
-    if (/[.!?]/.test(prev) && /\s/.test(input[start] || " ")) break;
+    if (/[.!?]/.test(prev) && startsSentence(start)) break;
     if (prev === "\n" && (input[start] || " ") === "\n") break;
     start -= 1;
   }
   let end = index;
   while (end < input.length && end - index < 400) {
-    if (/[.!?]/.test(input[end]) && /\s/.test(input[end + 1] || " ")) { end += 1; break; }
+    if (/[.!?]/.test(input[end]) && startsSentence(end + 1)) { end += 1; break; }
     if (input[end] === "\n" && (input[end + 1] || " ") === "\n") break;
     end += 1;
   }
@@ -485,7 +492,9 @@ function renderRedact() {
   box.innerHTML = "";
   if (!text) { box.appendChild(el("p", "empty", t("needText"))); return; }
   box.appendChild(el("p", "count", t("maskedCount", { n: count })));
-  box.appendChild(el("pre", "masked", out.slice(0, 4000)));
+  const pre = el("pre", "masked", out.slice(0, 4000));
+  pre.id = "redactPreview";
+  box.appendChild(pre);
   $("redactActions").hidden = false;
   $("redactCopy").hidden = false;
 }
@@ -664,16 +673,25 @@ async function runAsk() {
 
 /* ------------------------------------------------------------------ wire */
 
-async function copyText(value) {
-  try { await navigator.clipboard.writeText(value); status(t("copied")); }
-  catch {
-    const ta = $("copyFallback");
-    ta.value = value;
-    ta.hidden = false;
-    ta.focus();
-    ta.select();
+async function copyText(value, sourceId) {
+  try { await navigator.clipboard.writeText(value); status(t("copied")); return; }
+  catch { /* fall through to selecting the visible text */ }
+  const source = sourceId ? $(sourceId) : null;
+  if (source) {
+    const range = document.createRange();
+    range.selectNodeContents(source);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
     status(t("copyFail"), true);
+    return;
   }
+  const ta = $("copyFallback");
+  ta.value = value;
+  ta.hidden = false;
+  ta.focus();
+  ta.select();
+  status(t("copyFail"), true);
 }
 
 function applyText() {
@@ -717,10 +735,10 @@ function wire() {
 
   $("clearDoc").onclick = () => { text = ""; analysis = null; $("docText").value = ""; renderRead(); save("lastText", ""); status(""); };
 
-  $("copyIcs").onclick = () => copyText(icsText());
+  $("copyIcs").onclick = () => copyText(icsText(), "icsPreview");
   $("compareRun").onclick = renderCompare;
   $("redactRun").onclick = renderRedact;
-  $("redactCopy").onclick = () => copyText(masked);
+  $("redactCopy").onclick = () => copyText(masked, "redactPreview");
   document.querySelectorAll("#redactCats input").forEach((i) => { i.onchange = () => renderRedact(); });
 
   $("photoInput").onchange = () => { $("photoRun").disabled = !($("photoInput").files || []).length; };
